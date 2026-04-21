@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF工具包</title>
+  
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  
+  <!-- PDF-lib 用于处理PDF -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  
+  <!-- PDF.js 用于渲染PDF预览 -->
+  <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  </script>
+  
+  <!-- download.js 用于下载文件 -->
+  <script src="https://unpkg.com/downloadjs@1.4.7/download.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #f0f2f5;
+      color: #333;
+      min-height: 100vh;
+    }
+    
+    /* 主容器 */
+    .app-container {
+      display: flex;
+      min-height: 100vh;
+    }
+    
+    /* 侧边栏样式 */
+    .sidebar {
+      width: 220px;
+      background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+      color: #fff;
+      padding: 20px 0;
+      box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+    }
+    
+    .sidebar-title {
+      padding: 0 20px 20px;
+      font-size: 18px;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 10px;
+    }
+    
+    /* 菜单项样式 */
+    .menu-item {
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+    
+    .menu-item:hover {
+      background-color: rgba(255,255,255,0.1);
+    }
+    
+    .menu-item.active {
+      background-color: rgba(64, 158, 255, 0.3);
+      border-left: 3px solid #409eff;
+    }
+    
+    .menu-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 16px;
+    }
+    
+    .menu-arrow {
+      margin-left: auto;
+      transition: transform 0.3s ease;
+      font-size: 12px;
+    }
+    
+    .menu-arrow.open {
+      transform: rotate(90deg);
+    }
+    
+    /* 子菜单样式 */
+    .submenu {
+      background-color: rgba(0,0,0,0.2);
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.3s ease;
+    }
+    
+    .submenu.open {
+      max-height: 200px;
+    }
+    
+    .submenu-item {
+      padding: 10px 20px 10px 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+    }
+    
+    .submenu-item:hover {
+      background-color: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    
+    .submenu-item.active {
+      background-color: rgba(64, 158, 255, 0.3);
+      color: #fff;
+      border-left: 3px solid #409eff;
+    }
+    
+    /* 主内容区域 */
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    
+    /* 页面头部 */
+    .page-header {
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    
+    .page-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    
+    /* 标签页样式 */
+    .tabs-container {
+      display: flex;
+      border-bottom: 1px solid #e8e8e8;
+      margin-bottom: 20px;
+      background-color: #fff;
+      border-radius: 8px 8px 0 0;
+      padding: 0 10px;
+    }
+    
+    .tab-item {
+      padding: 12px 24px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.3s ease;
+      position: relative;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    
+    .tab-item:hover {
+      color: #409eff;
+    }
+    
+    .tab-item.active {
+      color: #409eff;
+      border-bottom-color: #409eff;
+    }
+    
+    /* 卡片样式 */
+    .card {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .card-title-icon {
+      font-size: 18px;
+    }
+    
+    /* 按钮样式 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      gap: 8px;
+      min-width: 100px;
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .btn-primary {
+      background-color: #409eff;
+      color: #fff;
+    }
+    
+    .btn-primary:hover:not(:disabled) {
+      background-color: #66b1ff;
+    }
+    
+    .btn-success {
+      background-color: #67c23a;
+      color: #fff;
+    }
+    
+    .btn-success:hover:not(:disabled) {
+      background-color: #85ce61;
+    }
+    
+    .btn-danger {
+      background-color: #f56c6c;
+      color: #fff;
+    }
+    
+    .btn-danger:hover:not(:disabled) {
+      background-color: #f78989;
+    }
+    
+    .btn-info {
+      background-color: #909399;
+      color: #fff;
+    }
+    
+    .btn-info:hover:not(:disabled) {
+      background-color: #a6a9ad;
+    }
+    
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      min-width: auto;
+    }
+    
+    /* 文件上传区域 */
+    .upload-area {
+      border: 2px dashed #d9d9d9;
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background-color: #fafafa;
+    }
+    
+    .upload-area:hover {
+      border-color: #409eff;
+      background-color: rgba(64, 158, 255, 0.02);
+    }
+    
+    .upload-area.dragover {
+      border-color: #409eff;
+      background-color: rgba(64, 158, 255, 0.05);
+    }
+    
+    .upload-icon {
+      font-size: 48px;
+      color: #c0c4cc;
+      margin-bottom: 16px;
+    }
+    
+    .upload-text {
+      font-size: 14px;
+      color: #606266;
+      margin-bottom: 8px;
+    }
+    
+    .upload-hint {
+      font-size: 12px;
+      color: #909399;
+    }
+    
+    /* 文件列表 */
+    .file-list {
+      margin-top: 20px;
+    }
+    
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background-color: #f5f7fa;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      transition: all 0.3s ease;
+    }
+    
+    .file-item:hover {
+      background-color: #ecf5ff;
+    }
+    
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+    }
+    
+    .file-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #409eff 0%, #66b1ff 100%);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+    }
+    
+    .file-details {
+      flex: 1;
+    }
+    
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    
+    .file-meta {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      color: #909399;
+    }
+    
+    .file-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* 表单样式 */
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
+    }
+    
+    .form-input {
+      width: 100%;
+      max-width: 400px;
+      padding: 10px 16px;
+      border: 1px solid #dcdfe6;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+    
+    .form-input:focus {
+      outline: none;
+      border-color: #409eff;
+      box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.1);
+    }
+    
+    .form-input-sm {
+      max-width: 120px;
+    }
+    
+    /* 单选按钮组 */
+    .radio-group {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    
+    .radio-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #606266;
+    }
+    
+    .radio-item input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    
+    .radio-item.active {
+      color: #409eff;
+      font-weight: 500;
+    }
+    
+    /* 复选框组 */
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+    }
+    
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #606266;
+      padding: 8px 12px;
+      border-radius: 4px;
+      background-color: #f5f7fa;
+      transition: all 0.3s ease;
+    }
+    
+    .checkbox-item:hover {
+      background-color: #ecf5ff;
+    }
+    
+    .checkbox-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #909399;
+    }
+    
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+    
+    .empty-text {
+      font-size: 14px;
+    }
+    
+    /* 加载中 */
+    .loading-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #409eff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* Toast 提示 */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+    
+    .toast {
+      padding: 12px 20px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      animation: slideIn 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .toast.success {
+      background-color: #67c23a;
+    }
+    
+    .toast.error {
+      background-color: #f56c6c;
+    }
+    
+    .toast.info {
+      background-color: #909399;
+    }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    /* 进度条 */
+    .progress-bar {
+      height: 6px;
+      background-color: #ebeef5;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background-color: #409eff;
+      transition: width 0.3s ease;
+    }
+    
+    /* 按钮组 */
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    /* 旋转按钮组 */
+    .rotate-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    
+    .rotate-btn {
+      padding: 10px 20px;
+      border: 1px solid #dcdfe6;
+      border-radius: 6px;
+      background-color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .rotate-btn:hover {
+      border-color: #409eff;
+      color: #409eff;
+    }
+    
+    .rotate-btn.active {
+      background-color: #409eff;
+      border-color: #409eff;
+      color: #fff;
+    }
+    
+    /* 隐藏的文件输入 */
+    .file-input-wrapper {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+    }
+    
+    .file-input-wrapper input[type="file"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* 行内表单 */
+    .inline-form {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    /* 页码输入区域 */
+    .page-input-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    
+    /* ============== PDF预览相关样式 ============== */
+    
+    /* 预览容器 */
+    .preview-container {
+      margin-top: 20px;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background-color: #fafafa;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    
+    .preview-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .preview-title-icon {
+      font-size: 16px;
+    }
+    
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .preview-content {
+      padding: 16px;
+      background-color: #f5f5f5;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    
+    /* 页面缩略图网格 */
+    .page-thumbnails {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 16px;
+    }
+    
+    /* 页面缩略图卡片 */
+    .page-thumbnail {
+      background-color: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      border: 2px solid transparent;
+    }
+    
+    .page-thumbnail:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    
+    .page-thumbnail.selected {
+      border-color: #409eff;
+      box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+    }
+    
+    .page-thumbnail.to-delete {
+      border-color: #f56c6c;
+      opacity: 0.7;
+    }
+    
+    .page-thumbnail.to-delete::after {
+      content: '删除';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: rgba(245, 108, 108, 0.9);
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    
+    /* 缩略图图片容器 */
+    .thumbnail-image-container {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background-color: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .thumbnail-image {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    
+    .thumbnail-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #909399;
+    }
+    
+    .thumbnail-loading-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid #e4e7ed;
+      border-top: 2px solid #409eff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    .thumbnail-error {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #f56c6c;
+      font-size: 12px;
+    }
+    
+    /* 缩略图信息 */
+    .thumbnail-info {
+      padding: 8px 12px;
+      background-color: #fafafa;
+      border-top: 1px solid #e8e8e8;
+    }
+    
+    .thumbnail-page-number {
+      font-size: 12px;
+      font-weight: 500;
+      color: #303133;
+      text-align: center;
+    }
+    
+    .thumbnail-rotation {
+      font-size: 10px;
+      color: #909399;
+      text-align: center;
+      margin-top: 2px;
+    }
+    
+    /* 多文件预览（合并功能） */
+    .multi-file-preview {
+      margin-top: 20px;
+    }
+    
+    .file-preview-section {
+      margin-bottom: 24px;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .file-preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, #ecf5ff 0%, #f0f7ff 100%);
+      border-bottom: 1px solid #e8e8e8;
+    }
+    
+    .file-preview-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #409eff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .file-preview-meta {
+      font-size: 12px;
+      color: #909399;
+    }
+    
+    .file-preview-content {
+      padding: 16px;
+      background-color: #fafafa;
+    }
+    
+    /* 选中状态指示器 */
+    .selection-indicator {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      background-color: #409eff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      z-index: 10;
+    }
+    
+    /* 旋转指示器 */
+    .rotation-indicator {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background-color: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      z-index: 10;
+    }
+    
+    /* 预览工具栏 */
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      background-color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+    
+    .zoom-btn:hover {
+      border-color: #409eff;
+      color: #409eff;
+    }
+    
+    .zoom-level {
+      font-size: 12px;
+      color: #606266;
+      min-width: 50px;
+      text-align: center;
+    }
+    
+    /* 空预览状态 */
+    .empty-preview {
+      text-align: center;
+      padding: 40px 20px;
+      color: #909399;
+    }
+    
+    .empty-preview-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+    
+    .empty-preview-text {
+      font-size: 14px;
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .app-container {
+        flex-direction: column;
+      }
+      
+      .sidebar {
+        width: 100%;
+        padding: 10px 0;
+      }
+      
+      .main-content {
+        padding: 15px;
+      }
+      
+      .tabs-container {
+        overflow-x: auto;
+        padding: 0 5px;
+      }
+      
+      .tab-item {
+        padding: 10px 16px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      
+      .upload-area {
+        padding: 20px;
+      }
+      
+      .file-actions {
+        flex-direction: column;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="app-container">
+      <!-- 侧边栏 -->
+      <aside class="sidebar">
+        <div class="sidebar-title">📦 工具包</div>
+        
+        <!-- 一级菜单：PDF管理 -->
+        <div class="menu-item" :class="{ active: isPdfMenuActive }" @click="togglePdfMenu">
+          <span class="menu-icon">📄</span>
+          <span>PDF管理</span>
+          <span class="menu-arrow" :class="{ open: pdfMenuOpen }">▶</span>
+        </div>
+        
+        <!-- 二级菜单 -->
+        <div class="submenu" :class="{ open: pdfMenuOpen }">
+          <div class="submenu-item" :class="{ active: currentView === 'pdf-edit' }" @click="switchView('pdf-edit')">
+            PDF编辑
+          </div>
+        </div>
+      </aside>
+      
+      <!-- 主内容区域 -->
+      <main class="main-content">
+        <!-- 首页 -->
+        <div v-if="currentView === 'home'">
+          <div class="page-header">
+            <h1 class="page-title">欢迎使用PDF工具包</h1>
+          </div>
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">📁</div>
+              <div class="empty-text">请从左侧菜单选择 "PDF管理" → "PDF编辑" 开始使用</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- PDF编辑页面 -->
+        <div v-if="currentView === 'pdf-edit'">
+          <div class="page-header">
+            <h1 class="page-title">PDF编辑</h1>
+          </div>
+          
+          <!-- 标签页 -->
+          <div class="tabs-container">
+            <div class="tab-item" :class="{ active: activeTab === 'merge' }" @click="activeTab = 'merge'">
+              📎 合并PDF
+            </div>
+            <div class="tab-item" :class="{ active: activeTab === 'split' }" @click="activeTab = 'split'">
+              ✂️ 拆分PDF
+            </div>
+            <div class="tab-item" :class="{ active: activeTab === 'delete' }" @click="activeTab = 'delete'">
+              🗑️ 删除页面
+            </div>
+            <div class="tab-item" :class="{ active: activeTab === 'rotate' }" @click="activeTab = 'rotate'">
+              🔄 旋转PDF
+            </div>
+          </div>
+          
+          <!-- 合并PDF功能 -->
+          <div v-if="activeTab === 'merge'" class="card">
+            <h3 class="card-title">
+              <span class="card-title-icon">📎</span>
+              合并多个PDF文件
+            </h3>
+            
+            <!-- 上传区域 -->
+            <div 
+              class="upload-area" 
+              :class="{ dragover: mergeDragOver }"
+              @dragover.prevent="mergeDragOver = true"
+              @dragleave="mergeDragOver = false"
+              @drop.prevent="handleMergeDrop"
+              @click="triggerMergeUpload"
+            >
+              <div class="upload-icon">📤</div>
+              <div class="upload-text">点击或拖拽PDF文件到此处上传</div>
+              <div class="upload-hint">支持多文件上传，可调整文件顺序</div>
+            </div>
+            <input type="file" ref="mergeFileInput" accept=".pdf" multiple style="display: none;" @change="handleMergeFileSelect">
+            
+            <!-- 文件列表 -->
+            <div v-if="mergeFiles.length > 0" class="file-list">
+              <div v-for="(file, index) in mergeFiles" :key="index" class="file-item">
+                <div class="file-info">
+                  <div class="file-icon">📄</div>
+                  <div class="file-details">
+                    <div class="file-name">{{ file.name }}</div>
+                    <div class="file-meta">
+                      <span>{{ formatFileSize(file.size) }}</span>
+                      <span>{{ file.pageCount }} 页</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="file-actions">
+                  <button v-if="index > 0" class="btn btn-info btn-sm" @click="moveFileUp(index)">↑ 上移</button>
+                  <button v-if="index < mergeFiles.length - 1" class="btn btn-info btn-sm" @click="moveFileDown(index)">↓ 下移</button>
+                  <button class="btn btn-danger btn-sm" @click="removeMergeFile(index)">删除</button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 预览区域 -->
+            <div v-if="mergePreviews.length > 0" class="multi-file-preview">
+              <div v-for="(filePreview, fileIndex) in mergePreviews" :key="fileIndex" class="file-preview-section">
+                <div class="file-preview-header">
+                  <div class="file-preview-title">
+                    <span>📄</span>
+                    <span>{{ filePreview.fileName }}</span>
+                  </div>
+                  <div class="file-preview-meta">
+                    第 {{ fileIndex + 1 }} 个文件 · {{ filePreview.previews.length }} 页
+                  </div>
+                </div>
+                <div class="file-preview-content">
+                  <div class="page-thumbnails">
+                    <div v-for="(preview, pageIndex) in filePreview.previews" :key="pageIndex" class="page-thumbnail">
+                      <div class="thumbnail-image-container">
+                        <template v-if="preview.loading">
+                          <div class="thumbnail-loading">
+                            <div class="thumbnail-loading-spinner"></div>
+                            <span>加载中...</span>
+                          </div>
+                        </template>
+                        <template v-else-if="preview.error">
+                          <div class="thumbnail-error">
+                            <span>❌</span>
+                            <span>加载失败</span>
+                          </div>
+                        </template>
+                        <template v-else>
+                          <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                        </template>
+                      </div>
+                      <div class="thumbnail-info">
+                        <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="mergeFiles.length > 0 && mergePreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
+            </div>
+            
+            <!-- 操作区域 -->
+            <div v-if="mergeFiles.length > 0" style="margin-top: 24px;">
+              <div class="form-group">
+                <label class="form-label">输出文件名：</label>
+                <input type="text" v-model="mergeOutputName" class="form-input" placeholder="请输入输出文件名（不含.pdf）">
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-success" :disabled="merging || mergeFiles.length < 2" @click="mergePDFs">
+                  <span v-if="merging" class="loading-spinner"></span>
+                  {{ merging ? '合并中...' : '开始合并' }}
+                </button>
+                <button class="btn btn-info" @click="clearMergeFiles">清空列表</button>
+              </div>
+              <div v-if="mergeFiles.length < 2" style="margin-top: 10px; color: #f56c6c; font-size: 13px;">
+                ⚠️ 请至少上传2个PDF文件进行合并
+              </div>
+            </div>
+            
+            <!-- 空状态 -->
+            <div v-else class="empty-state" style="margin-top: 20px;">
+              <div class="empty-icon">📂</div>
+              <div class="empty-text">请上传PDF文件开始合并</div>
+            </div>
+          </div>
+          
+          <!-- 拆分PDF功能 -->
+          <div v-if="activeTab === 'split'" class="card">
+            <h3 class="card-title">
+              <span class="card-title-icon">✂️</span>
+              拆分PDF文件
+            </h3>
+            
+            <!-- 上传区域 -->
+            <div class="file-input-wrapper">
+              <button class="btn btn-primary">
+                <span>📤</span>
+                <span>选择PDF文件</span>
+              </button>
+              <input type="file" accept=".pdf" @change="handleSplitFileSelect">
+            </div>
+            
+            <!-- 文件信息 -->
+            <div v-if="splitFile" class="file-list">
+              <div class="file-item">
+                <div class="file-info">
+                  <div class="file-icon">📄</div>
+                  <div class="file-details">
+                    <div class="file-name">{{ splitFile.name }}</div>
+                    <div class="file-meta">
+                      <span>{{ formatFileSize(splitFile.size) }}</span>
+                      <span>共 {{ splitPageCount }} 页</span>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" @click="removeSplitFile">移除</button>
+              </div>
+            </div>
+            
+            <!-- 预览区域 -->
+            <div v-if="splitPreviews.length > 0" class="preview-container">
+              <div class="preview-header">
+                <div class="preview-title">
+                  <span class="preview-title-icon">👁️</span>
+                  <span>页面预览</span>
+                </div>
+                <div class="preview-actions">
+                  <span style="font-size: 12px; color: #909399;">
+                    共 {{ splitPreviews.length }} 页
+                  </span>
+                </div>
+              </div>
+              <div class="preview-content">
+                <div class="page-thumbnails">
+                  <div v-for="(preview, pageIndex) in splitPreviews" :key="pageIndex" class="page-thumbnail">
+                    <div class="thumbnail-image-container">
+                      <template v-if="preview.loading">
+                        <div class="thumbnail-loading">
+                          <div class="thumbnail-loading-spinner"></div>
+                          <span>加载中...</span>
+                        </div>
+                      </template>
+                      <template v-else-if="preview.error">
+                        <div class="thumbnail-error">
+                          <span>❌</span>
+                          <span>加载失败</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                      </template>
+                    </div>
+                    <div class="thumbnail-info">
+                      <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="splitFile && splitPreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
+            </div>
+            
+            <!-- 拆分设置 -->
+            <div v-if="splitFile">
+              <div class="form-group" style="margin-top: 24px;">
+                <label class="form-label">拆分方式：</label>
+                <div class="radio-group">
+                  <label class="radio-item" :class="{ active: splitMode === 'pages' }">
+                    <input type="radio" v-model="splitMode" value="pages">
+                    按页码范围拆分
+                  </label>
+                  <label class="radio-item" :class="{ active: splitMode === 'every' }">
+                    <input type="radio" v-model="splitMode" value="every">
+                    每N页拆分
+                  </label>
+                </div>
+              </div>
+              
+              <!-- 按页码范围拆分 -->
+              <div v-if="splitMode === 'pages'" class="form-group">
+                <label class="form-label">页码范围（如：1-3,5,7-10）：</label>
+                <div class="page-input-group">
+                  <input type="text" v-model="splitPageRanges" class="form-input" placeholder="例如：1-3,5,7-10">
+                  <span style="font-size: 12px; color: #909399;">
+                    当前文件共 {{ splitPageCount }} 页
+                  </span>
+                </div>
+                <div style="margin-top: 8px; font-size: 12px; color: #909399;">
+                  💡 提示：使用逗号分隔多个范围，使用连字符表示范围
+                </div>
+              </div>
+              
+              <!-- 每N页拆分 -->
+              <div v-if="splitMode === 'every'" class="form-group">
+                <label class="form-label">每多少页拆分：</label>
+                <input type="number" v-model.number="splitEveryN" min="1" :max="splitPageCount" class="form-input form-input-sm">
+                <div style="margin-top: 8px; font-size: 12px; color: #909399;">
+                  💡 将拆分为 {{ splitPartCount }} 个文件
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label class="form-label">输出文件名前缀：</label>
+                <input type="text" v-model="splitOutputPrefix" class="form-input" placeholder="请输入输出文件名前缀">
+              </div>
+              
+              <div class="btn-group">
+                <button class="btn btn-success" :disabled="splitting" @click="splitPDF">
+                  <span v-if="splitting" class="loading-spinner"></span>
+                  {{ splitting ? '拆分中...' : '开始拆分' }}
+                </button>
+              </div>
+            </div>
+            
+            <!-- 空状态 -->
+            <div v-else class="empty-state" style="margin-top: 20px;">
+              <div class="empty-icon">📂</div>
+              <div class="empty-text">请上传PDF文件进行拆分</div>
+            </div>
+          </div>
+          
+          <!-- 删除页面功能 -->
+          <div v-if="activeTab === 'delete'" class="card">
+            <h3 class="card-title">
+              <span class="card-title-icon">🗑️</span>
+              删除PDF中的页面
+            </h3>
+            
+            <!-- 上传区域 -->
+            <div class="file-input-wrapper">
+              <button class="btn btn-primary">
+                <span>📤</span>
+                <span>选择PDF文件</span>
+              </button>
+              <input type="file" accept=".pdf" @change="handleDeleteFileSelect">
+            </div>
+            
+            <!-- 文件信息 -->
+            <div v-if="deleteFile" class="file-list">
+              <div class="file-item">
+                <div class="file-info">
+                  <div class="file-icon">📄</div>
+                  <div class="file-details">
+                    <div class="file-name">{{ deleteFile.name }}</div>
+                    <div class="file-meta">
+                      <span>{{ formatFileSize(deleteFile.size) }}</span>
+                      <span>共 {{ deletePageCount }} 页</span>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" @click="removeDeleteFile">移除</button>
+              </div>
+            </div>
+            
+            <!-- 预览区域 -->
+            <div v-if="deletePreviews.length > 0" class="preview-container">
+              <div class="preview-header">
+                <div class="preview-title">
+                  <span class="preview-title-icon">👁️</span>
+                  <span>页面预览</span>
+                </div>
+                <div class="preview-actions">
+                  <span style="font-size: 12px; color: #909399;">
+                    共 {{ deletePreviews.length }} 页 · 已选择 {{ deletePages.length }} 页
+                  </span>
+                </div>
+              </div>
+              <div class="preview-content">
+                <div class="page-thumbnails">
+                  <div 
+                    v-for="(preview, pageIndex) in deletePreviews" 
+                    :key="pageIndex" 
+                    class="page-thumbnail"
+                    :class="{ 
+                      'to-delete': isPageSelected(preview.pageNumber, 'delete'),
+                      'selected': isPageSelected(preview.pageNumber, 'delete')
+                    }"
+                    @click="toggleDeletePage(preview.pageNumber)"
+                  >
+                    <div class="selection-indicator" v-if="isPageSelected(preview.pageNumber, 'delete')">
+                      ✓
+                    </div>
+                    <div class="thumbnail-image-container">
+                      <template v-if="preview.loading">
+                        <div class="thumbnail-loading">
+                          <div class="thumbnail-loading-spinner"></div>
+                          <span>加载中...</span>
+                        </div>
+                      </template>
+                      <template v-else-if="preview.error">
+                        <div class="thumbnail-error">
+                          <span>❌</span>
+                          <span>加载失败</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                      </template>
+                    </div>
+                    <div class="thumbnail-info">
+                      <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="deleteFile && deletePreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
+            </div>
+            
+            <!-- 删除设置 -->
+            <div v-if="deleteFile">
+              <div class="form-group" style="margin-top: 24px;">
+                <label class="form-label">选择要删除的页面：</label>
+                <div class="page-input-group">
+                  <input type="text" v-model="deletePageInput" class="form-input" placeholder="输入页码，如：1,3,5-10" style="max-width: 300px;">
+                  <button class="btn btn-info btn-sm" @click="parseDeletePages">确认选择</button>
+                </div>
+                
+                <!-- 页码复选框 -->
+                <div v-if="deletePageCount > 0">
+                  <div style="margin-top: 16px; margin-bottom: 8px; font-size: 13px; color: #606266;">
+                    或直接点击选择页面：
+                  </div>
+                  <div class="checkbox-group">
+                    <label v-for="page in deletePageCount" :key="page" class="checkbox-item">
+                      <input type="checkbox" :value="page" v-model="deletePages">
+                      第 {{ page }} 页
+                    </label>
+                  </div>
+                </div>
+                
+                <div v-if="deletePages.length > 0" style="margin-top: 16px; padding: 12px; background-color: #fef0f0; border-radius: 6px; border: 1px solid #fbc4c4;">
+                  <div style="font-size: 14px; font-weight: 500; color: #f56c6c; margin-bottom: 8px;">
+                    ⚠️ 即将删除以下页面：
+                  </div>
+                  <div style="font-size: 13px; color: #606266;">
+                    {{ deletePages.sort((a, b) => a - b).join(', ') }}
+                  </div>
+                  <div style="margin-top: 8px; font-size: 12px; color: #909399;">
+                    删除后将保留 {{ deletePageCount - deletePages.length }} 页
+                  </div>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label class="form-label">输出文件名：</label>
+                <input type="text" v-model="deleteOutputName" class="form-input" placeholder="请输入输出文件名（不含.pdf）">
+              </div>
+              
+              <div class="btn-group">
+                <button class="btn btn-success" :disabled="deleting || deletePages.length === 0 || deletePages.length >= deletePageCount" @click="deletePDFPages">
+                  <span v-if="deleting" class="loading-spinner"></span>
+                  {{ deleting ? '处理中...' : '开始删除' }}
+                </button>
+              </div>
+              <div v-if="deletePages.length >= deletePageCount" style="margin-top: 10px; color: #f56c6c; font-size: 13px;">
+                ⚠️ 不能删除所有页面
+              </div>
+            </div>
+            
+            <!-- 空状态 -->
+            <div v-else class="empty-state" style="margin-top: 20px;">
+              <div class="empty-icon">📂</div>
+              <div class="empty-text">请上传PDF文件</div>
+            </div>
+          </div>
+          
+          <!-- 旋转PDF功能 -->
+          <div v-if="activeTab === 'rotate'" class="card">
+            <h3 class="card-title">
+              <span class="card-title-icon">🔄</span>
+              旋转PDF页面
+            </h3>
+            
+            <!-- 上传区域 -->
+            <div class="file-input-wrapper">
+              <button class="btn btn-primary">
+                <span>📤</span>
+                <span>选择PDF文件</span>
+              </button>
+              <input type="file" accept=".pdf" @change="handleRotateFileSelect">
+            </div>
+            
+            <!-- 文件信息 -->
+            <div v-if="rotateFile" class="file-list">
+              <div class="file-item">
+                <div class="file-info">
+                  <div class="file-icon">📄</div>
+                  <div class="file-details">
+                    <div class="file-name">{{ rotateFile.name }}</div>
+                    <div class="file-meta">
+                      <span>{{ formatFileSize(rotateFile.size) }}</span>
+                      <span>共 {{ rotatePageCount }} 页</span>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" @click="removeRotateFile">移除</button>
+              </div>
+            </div>
+            
+            <!-- 预览区域 -->
+            <div v-if="rotatePreviews.length > 0" class="preview-container">
+              <div class="preview-header">
+                <div class="preview-title">
+                  <span class="preview-title-icon">👁️</span>
+                  <span>页面预览</span>
+                </div>
+                <div class="preview-actions">
+                  <span style="font-size: 12px; color: #909399;">
+                    共 {{ rotatePreviews.length }} 页
+                    <template v-if="rotateMode === 'selected'">
+                      · 已选择 {{ rotatePages.length }} 页
+                    </template>
+                  </span>
+                </div>
+              </div>
+              <div class="preview-content">
+                <div class="page-thumbnails">
+                  <div 
+                    v-for="(preview, pageIndex) in rotatePreviews" 
+                    :key="pageIndex" 
+                    class="page-thumbnail"
+                    :class="{ 
+                      'selected': rotateMode === 'selected' && isPageSelected(preview.pageNumber, 'rotate')
+                    }"
+                    @click="toggleRotatePage(preview.pageNumber)"
+                    :style="{ cursor: rotateMode === 'selected' ? 'pointer' : 'default' }"
+                  >
+                    <div class="selection-indicator" v-if="rotateMode === 'selected' && isPageSelected(preview.pageNumber, 'rotate')">
+                      ✓
+                    </div>
+                    <div class="thumbnail-image-container">
+                      <template v-if="preview.loading">
+                        <div class="thumbnail-loading">
+                          <div class="thumbnail-loading-spinner"></div>
+                          <span>加载中...</span>
+                        </div>
+                      </template>
+                      <template v-else-if="preview.error">
+                        <div class="thumbnail-error">
+                          <span>❌</span>
+                          <span>加载失败</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                      </template>
+                    </div>
+                    <div class="thumbnail-info">
+                      <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="rotateFile && rotatePreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
+            </div>
+            
+            <!-- 旋转设置 -->
+            <div v-if="rotateFile">
+              <div class="form-group" style="margin-top: 24px;">
+                <label class="form-label">旋转范围：</label>
+                <div class="radio-group">
+                  <label class="radio-item" :class="{ active: rotateMode === 'all' }">
+                    <input type="radio" v-model="rotateMode" value="all">
+                    旋转所有页面
+                  </label>
+                  <label class="radio-item" :class="{ active: rotateMode === 'selected' }">
+                    <input type="radio" v-model="rotateMode" value="selected">
+                    旋转指定页面
+                  </label>
+                </div>
+              </div>
+              
+              <!-- 指定页面旋转 -->
+              <div v-if="rotateMode === 'selected'" class="form-group">
+                <label class="form-label">选择要旋转的页面：</label>
+                <div class="page-input-group">
+                  <input type="text" v-model="rotatePageInput" class="form-input" placeholder="输入页码，如：1,3,5-10" style="max-width: 300px;">
+                  <button class="btn btn-info btn-sm" @click="parseRotatePages">确认选择</button>
+                </div>
+                
+                <!-- 页码复选框 -->
+                <div v-if="rotatePageCount > 0">
+                  <div style="margin-top: 16px; margin-bottom: 8px; font-size: 13px; color: #606266;">
+                    或直接点击选择页面：
+                  </div>
+                  <div class="checkbox-group">
+                    <label v-for="page in rotatePageCount" :key="page" class="checkbox-item">
+                      <input type="checkbox" :value="page" v-model="rotatePages">
+                      第 {{ page }} 页
+                    </label>
+                  </div>
+                </div>
+                
+                <div v-if="rotatePages.length > 0" style="margin-top: 16px; padding: 12px; background-color: #ecf5ff; border-radius: 6px; border: 1px solid #b3d8ff;">
+                  <div style="font-size: 14px; font-weight: 500; color: #409eff; margin-bottom: 8px;">
+                    📄 即将旋转以下页面：
+                  </div>
+                  <div style="font-size: 13px; color: #606266;">
+                    {{ rotatePages.sort((a, b) => a - b).join(', ') }}
+                  </div>
+                </div>
+              </div>
+              
+              <!-- 旋转角度 -->
+              <div class="form-group">
+                <label class="form-label">旋转角度：</label>
+                <div class="rotate-buttons">
+                  <button 
+                    type="button"
+                    class="rotate-btn" 
+                    :class="{ active: rotateAngle === 90 }"
+                    @click="rotateAngle = 90"
+                  >
+                    ➡️ 顺时针90°
+                  </button>
+                  <button 
+                    type="button"
+                    class="rotate-btn" 
+                    :class="{ active: rotateAngle === 180 }"
+                    @click="rotateAngle = 180"
+                  >
+                    🔃 180°
+                  </button>
+                  <button 
+                    type="button"
+                    class="rotate-btn" 
+                    :class="{ active: rotateAngle === 270 }"
+                    @click="rotateAngle = 270"
+                  >
+                    ⬅️ 逆时针90°
+                  </button>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label class="form-label">输出文件名：</label>
+                <input type="text" v-model="rotateOutputName" class="form-input" placeholder="请输入输出文件名（不含.pdf）">
+              </div>
+              
+              <div class="btn-group">
+                <button class="btn btn-success" :disabled="rotating || (rotateMode === 'selected' && rotatePages.length === 0)" @click="rotatePDFPages">
+                  <span v-if="rotating" class="loading-spinner"></span>
+                  {{ rotating ? '处理中...' : '开始旋转' }}
+                </button>
+              </div>
+              <div v-if="rotateMode === 'selected' && rotatePages.length === 0" style="margin-top: 10px; color: #f56c6c; font-size: 13px;">
+                ⚠️ 请选择要旋转的页面
+              </div>
+            </div>
+            
+            <!-- 空状态 -->
+            <div v-else class="empty-state" style="margin-top: 20px;">
+              <div class="empty-icon">📂</div>
+              <div class="empty-text">请上传PDF文件</div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    
+    <!-- Toast 提示容器 -->
+    <div class="toast-container">
+      <div v-for="(toast, index) in toasts" :key="index" class="toast" :class="toast.type">
+        <span>{{ toast.type === 'success' ? '✅' : toast.type === 'error' ? '❌' : 'ℹ️' }}</span>
+        <span>{{ toast.message }}</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+    
+    const { PDFDocument, rgb, degrees } = PDFLib;
+    
+    const app = createApp({
+      setup() {
+        // 导航状态
+        const currentView = ref('home');
+        const pdfMenuOpen = ref(true);
+        const activeTab = ref('merge');
+        
+        // Toast 提示
+        const toasts = ref([]);
+        
+        // ============== 合并PDF相关状态 ==============
+        const mergeFiles = ref([]);
+        const mergeDragOver = ref(false);
+        const mergeOutputName = ref('合并后的文件');
+        const merging = ref(false);
+        const mergeFileInput = ref(null);
+        // 预览相关
+        const mergePreviews = ref([]);
+        
+        // ============== 拆分PDF相关状态 ==============
+        const splitFile = ref(null);
+        const splitPageCount = ref(0);
+        const splitMode = ref('pages');
+        const splitPageRanges = ref('');
+        const splitEveryN = ref(1);
+        const splitOutputPrefix = ref('拆分文件');
+        const splitting = ref(false);
+        // 预览相关
+        const splitPreviews = ref([]);
+        
+        const splitPartCount = computed(() => {
+          if (!splitPageCount.value || splitEveryN.value < 1) return 0;
+          return Math.ceil(splitPageCount.value / splitEveryN.value);
+        });
+        
+        // ============== 删除页面相关状态 ==============
+        const deleteFile = ref(null);
+        const deletePageCount = ref(0);
+        const deletePages = ref([]);
+        const deletePageInput = ref('');
+        const deleteOutputName = ref('删除页面后的文件');
+        const deleting = ref(false);
+        // 预览相关
+        const deletePreviews = ref([]);
+        
+        // ============== 旋转PDF相关状态 ==============
+        const rotateFile = ref(null);
+        const rotatePageCount = ref(0);
+        const rotateMode = ref('all');
+        const rotatePages = ref([]);
+        const rotatePageInput = ref('');
+        const rotateAngle = ref(90);
+        const rotateOutputName = ref('旋转后的文件');
+        const rotating = ref(false);
+        // 预览相关
+        const rotatePreviews = ref([]);
+        // 每个页面的旋转角度
+        const pageRotations = ref({});
+        
+        // ============== 计算属性 ==============
+        const isPdfMenuActive = computed(() => {
+          return currentView.value === 'pdf-edit';
+        });
+        
+        // ============== 工具方法 ==============
+        
+        // 显示Toast提示
+        const showToast = (message, type = 'info') => {
+          const toast = { message, type };
+          toasts.value.push(toast);
+          setTimeout(() => {
+            const index = toasts.value.indexOf(toast);
+            if (index > -1) {
+              toasts.value.splice(index, 1);
+            }
+          }, 3000);
+        };
+        
+        // 格式化文件大小
+        const formatFileSize = (bytes) => {
+          if (bytes === 0) return '0 B';
+          const k = 1024;
+          const sizes = ['B', 'KB', 'MB', 'GB'];
+          const i = Math.floor(Math.log(bytes) / Math.log(k));
+          return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        };
+        
+        // 获取PDF页数
+        const getPageCount = async (file) => {
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdfDoc = await PDFDocument.load(arrayBuffer);
+            return pdfDoc.getPageCount();
+          } catch (error) {
+            console.error('获取PDF页数失败:', error);
+            return 0;
+          }
+        };
+        
+        // 解析页码范围（如 "1-3,5,7-10"）
+        const parsePageRanges = (input, maxPages) => {
+          const pages = new Set();
+          if (!input || !input.trim()) return [];
+          
+          const parts = input.split(',');
+          
+          for (const part of parts) {
+            const trimmed = part.trim();
+            if (trimmed.includes('-')) {
+              const [startStr, endStr] = trimmed.split('-');
+              const start = parseInt(startStr.trim());
+              const end = parseInt(endStr.trim());
+              
+              if (!isNaN(start) && !isNaN(end) && start >= 1 && end <= maxPages && start <= end) {
+                for (let i = start; i <= end; i++) {
+                  pages.add(i);
+                }
+              }
+            } else {
+              const page = parseInt(trimmed);
+              if (!isNaN(page) && page >= 1 && page <= maxPages) {
+                pages.add(page);
+              }
+            }
+          }
+          
+          return Array.from(pages).sort((a, b) => a - b);
+        };
+        
+        // ============== PDF预览相关函数 ==============
+        
+        // 渲染PDF页面为缩略图
+        const renderPageThumbnail = async (pdfDoc, pageNum, scale = 1.5) => {
+          try {
+            const page = await pdfDoc.getPage(pageNum - 1);
+            const viewport = page.getViewport({ scale: scale });
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            
+            await page.render({
+              canvasContext: context,
+              viewport: viewport
+            }).promise;
+            
+            return canvas.toDataURL('image/png');
+          } catch (error) {
+            console.error('渲染页面缩略图失败:', error);
+            return null;
+          }
+        };
+        
+        // 渲染PDF文件的所有页面预览
+        const renderPdfPreviews = async (arrayBuffer) => {
+          try {
+            const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pageCount = pdfDoc.numPages;
+            const previews = [];
+            
+            for (let i = 1; i <= pageCount; i++) {
+              const thumbnail = await renderPageThumbnail(pdfDoc, i, 0.8);
+              previews.push({
+                pageNumber: i,
+                thumbnail: thumbnail,
+                loading: false,
+                error: !thumbnail
+              });
+            }
+            
+            return previews;
+          } catch (error) {
+            console.error('渲染PDF预览失败:', error);
+            return [];
+          }
+        };
+        
+        // ============== 导航方法 ==============
+        
+        const togglePdfMenu = () => {
+          pdfMenuOpen.value = !pdfMenuOpen.value;
+        };
+        
+        const switchView = (view) => {
+          currentView.value = view;
+        };
+        
+        // ============== 合并PDF方法 ==============
+        
+        const triggerMergeUpload = () => {
+          if (mergeFileInput.value) {
+            mergeFileInput.value.click();
+          }
+        };
+        
+        const addMergeFiles = async (files) => {
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+              try {
+                const pageCount = await getPageCount(file);
+                const arrayBuffer = await file.arrayBuffer();
+                
+                const fileIndex = mergeFiles.value.length;
+                mergeFiles.value.push({
+                  file: file,
+                  name: file.name,
+                  size: file.size,
+                  pageCount: pageCount,
+                  arrayBuffer: arrayBuffer
+                });
+                
+                const previews = await renderPdfPreviews(arrayBuffer);
+                mergePreviews.value.push({
+                  fileIndex: fileIndex,
+                  fileName: file.name,
+                  previews: previews
+                });
+                
+              } catch (error) {
+                console.error('读取PDF文件失败:', error);
+                showToast(`读取文件 ${file.name} 失败`, 'error');
+              }
+            } else {
+              showToast(`文件 ${file.name} 不是有效的PDF文件`, 'error');
+            }
+          }
+        };
+        
+        const handleMergeFileSelect = (e) => {
+          const files = e.target.files;
+          if (files && files.length > 0) {
+            addMergeFiles(files);
+          }
+          e.target.value = '';
+        };
+        
+        const handleMergeDrop = (e) => {
+          mergeDragOver.value = false;
+          const files = e.dataTransfer.files;
+          if (files && files.length > 0) {
+            addMergeFiles(files);
+          }
+        };
+        
+        const moveFileUp = (index) => {
+          if (index > 0) {
+            const temp = mergeFiles.value[index];
+            mergeFiles.value[index] = mergeFiles.value[index - 1];
+            mergeFiles.value[index - 1] = temp;
+            
+            const tempPreview = mergePreviews.value[index];
+            mergePreviews.value[index] = mergePreviews.value[index - 1];
+            mergePreviews.value[index - 1] = tempPreview;
+          }
+        };
+        
+        const moveFileDown = (index) => {
+          if (index < mergeFiles.value.length - 1) {
+            const temp = mergeFiles.value[index];
+            mergeFiles.value[index] = mergeFiles.value[index + 1];
+            mergeFiles.value[index + 1] = temp;
+            
+            const tempPreview = mergePreviews.value[index];
+            mergePreviews.value[index] = mergePreviews.value[index + 1];
+            mergePreviews.value[index + 1] = tempPreview;
+          }
+        };
+        
+        const removeMergeFile = (index) => {
+          mergeFiles.value.splice(index, 1);
+          mergePreviews.value.splice(index, 1);
+        };
+        
+        const clearMergeFiles = () => {
+          mergeFiles.value = [];
+          mergeOutputName.value = '合并后的文件';
+          mergePreviews.value = [];
+        };
+        
+        const mergePDFs = async () => {
+          if (mergeFiles.value.length < 2) {
+            showToast('请至少选择2个PDF文件进行合并', 'error');
+            return;
+          }
+          
+          merging.value = true;
+          
+          try {
+            const mergedPdf = await PDFDocument.create();
+            
+            for (const mergeItem of mergeFiles.value) {
+              const pdfDoc = await PDFDocument.load(mergeItem.arrayBuffer);
+              const pages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+              pages.forEach(page => mergedPdf.addPage(page));
+            }
+            
+            const pdfBytes = await mergedPdf.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            
+            let fileName = mergeOutputName.value.trim();
+            if (!fileName) {
+              fileName = '合并后的文件';
+            }
+            if (!fileName.toLowerCase().endsWith('.pdf')) {
+              fileName += '.pdf';
+            }
+            
+            download(blob, fileName, 'application/pdf');
+            showToast('PDF合并成功！', 'success');
+            
+          } catch (error) {
+            console.error('合并PDF失败:', error);
+            showToast('合并失败：' + error.message, 'error');
+          } finally {
+            merging.value = false;
+          }
+        };
+        
+        // ============== 拆分PDF方法 ==============
+        
+        const handleSplitFileSelect = async (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+              try {
+                splitFile.value = file;
+                splitPageCount.value = await getPageCount(file);
+                
+                const baseName = file.name.replace(/\.pdf$/i, '');
+                splitOutputPrefix.value = baseName + '_part';
+                splitPageRanges.value = '';
+                splitEveryN.value = 1;
+                
+                const arrayBuffer = await file.arrayBuffer();
+                splitPreviews.value = await renderPdfPreviews(arrayBuffer);
+                
+              } catch (error) {
+                console.error('读取PDF文件失败:', error);
+                showToast('读取文件失败', 'error');
+              }
+            } else {
+              showToast('请选择有效的PDF文件', 'error');
+            }
+          }
+        };
+        
+        const removeSplitFile = () => {
+          splitFile.value = null;
+          splitPageCount.value = 0;
+          splitPageRanges.value = '';
+          splitEveryN.value = 1;
+          splitOutputPrefix.value = '拆分文件';
+          splitPreviews.value = [];
+        };
+        
+        const splitPDF = async () => {
+          if (!splitFile.value) {
+            showToast('请选择PDF文件', 'error');
+            return;
+          }
+          
+          splitting.value = true;
+          
+          try {
+            const arrayBuffer = await splitFile.value.arrayBuffer();
+            const sourcePdf = await PDFDocument.load(arrayBuffer);
+            
+            let splitConfigs = [];
+            
+            if (splitMode.value === 'pages') {
+              if (!splitPageRanges.value.trim()) {
+                showToast('请输入页码范围', 'error');
+                splitting.value = false;
+                return;
+              }
+              
+              const pages = parsePageRanges(splitPageRanges.value, splitPageCount.value);
+              if (pages.length === 0) {
+                showToast('未找到有效的页码', 'error');
+                splitting.value = false;
+                return;
+              }
+              
+              splitConfigs.push({ 
+                pages: pages, 
+                name: splitOutputPrefix.value 
+              });
+              
+            } else {
+              const everyN = splitEveryN.value;
+              if (everyN < 1) {
+                showToast('每页数量必须大于0', 'error');
+                splitting.value = false;
+                return;
+              }
+              
+              for (let i = 0; i < splitPageCount.value; i += everyN) {
+                const start = i + 1;
+                const end = Math.min(i + everyN, splitPageCount.value);
+                const pages = [];
+                for (let j = start; j <= end; j++) {
+                  pages.push(j);
+                }
+                splitConfigs.push({ 
+                  pages: pages, 
+                  name: `${splitOutputPrefix.value}_${Math.floor(i / everyN) + 1}` 
+                });
+              }
+            }
+            
+            for (let i = 0; i < splitConfigs.length; i++) {
+              const config = splitConfigs[i];
+              const newPdf = await PDFDocument.create();
+              const pageIndices = config.pages.map(p => p - 1);
+              const pages = await newPdf.copyPages(sourcePdf, pageIndices);
+              pages.forEach(page => newPdf.addPage(page));
+              
+              const pdfBytes = await newPdf.save();
+              const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+              
+              let fileName = config.name.trim();
+              if (!fileName) {
+                fileName = `拆分文件_${i + 1}`;
+              }
+              if (!fileName.toLowerCase().endsWith('.pdf')) {
+                fileName += '.pdf';
+              }
+              
+              download(blob, fileName, 'application/pdf');
+              
+              await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            
+            showToast('PDF拆分成功！', 'success');
+            
+          } catch (error) {
+            console.error('拆分PDF失败:', error);
+            showToast('拆分失败：' + error.message, 'error');
+          } finally {
+            splitting.value = false;
+          }
+        };
+        
+        // ============== 删除页面方法 ==============
+        
+        const handleDeleteFileSelect = async (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+              try {
+                deleteFile.value = file;
+                deletePageCount.value = await getPageCount(file);
+                
+                const baseName = file.name.replace(/\.pdf$/i, '');
+                deleteOutputName.value = baseName + '_删除后';
+                deletePages.value = [];
+                deletePageInput.value = '';
+                
+                const arrayBuffer = await file.arrayBuffer();
+                deletePreviews.value = await renderPdfPreviews(arrayBuffer);
+                
+              } catch (error) {
+                console.error('读取PDF文件失败:', error);
+                showToast('读取文件失败', 'error');
+              }
+            } else {
+              showToast('请选择有效的PDF文件', 'error');
+            }
+          }
+        };
+        
+        const removeDeleteFile = () => {
+          deleteFile.value = null;
+          deletePageCount.value = 0;
+          deletePages.value = [];
+          deletePageInput.value = '';
+          deleteOutputName.value = '删除页面后的文件';
+          deletePreviews.value = [];
+        };
+        
+        const parseDeletePages = () => {
+          if (deletePageInput.value.trim()) {
+            const pages = parsePageRanges(deletePageInput.value, deletePageCount.value);
+            if (pages.length > 0) {
+              deletePages.value = pages;
+              showToast(`已选择 ${pages.length} 个页面`, 'info');
+            } else {
+              showToast('未找到有效的页码', 'error');
+            }
+          }
+        };
+        
+        const deletePDFPages = async () => {
+          if (!deleteFile.value) {
+            showToast('请选择PDF文件', 'error');
+            return;
+          }
+          
+          if (deletePages.value.length === 0) {
+            showToast('请选择要删除的页面', 'error');
+            return;
+          }
+          
+          if (deletePages.value.length >= deletePageCount.value) {
+            showToast('不能删除所有页面', 'error');
+            return;
+          }
+          
+          deleting.value = true;
+          
+          try {
+            const arrayBuffer = await deleteFile.value.arrayBuffer();
+            const sourcePdf = await PDFDocument.load(arrayBuffer);
+            
+            const deleteIndices = new Set(deletePages.value.map(p => p - 1));
+            const keepIndices = [];
+            
+            for (let i = 0; i < deletePageCount.value; i++) {
+              if (!deleteIndices.has(i)) {
+                keepIndices.push(i);
+              }
+            }
+            
+            const newPdf = await PDFDocument.create();
+            const pages = await newPdf.copyPages(sourcePdf, keepIndices);
+            pages.forEach(page => newPdf.addPage(page));
+            
+            const pdfBytes = await newPdf.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            
+            let fileName = deleteOutputName.value.trim();
+            if (!fileName) {
+              fileName = '删除页面后的文件';
+            }
+            if (!fileName.toLowerCase().endsWith('.pdf')) {
+              fileName += '.pdf';
+            }
+            
+            download(blob, fileName, 'application/pdf');
+            showToast('页面删除成功！', 'success');
+            
+          } catch (error) {
+            console.error('删除页面失败:', error);
+            showToast('删除失败：' + error.message, 'error');
+          } finally {
+            deleting.value = false;
+          }
+        };
+        
+        // ============== 旋转PDF方法 ==============
+        
+        const handleRotateFileSelect = async (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+              try {
+                rotateFile.value = file;
+                rotatePageCount.value = await getPageCount(file);
+                
+                const baseName = file.name.replace(/\.pdf$/i, '');
+                rotateOutputName.value = baseName + '_旋转后';
+                rotatePages.value = [];
+                rotatePageInput.value = '';
+                pageRotations.value = {};
+                
+                const arrayBuffer = await file.arrayBuffer();
+                rotatePreviews.value = await renderPdfPreviews(arrayBuffer);
+                
+              } catch (error) {
+                console.error('读取PDF文件失败:', error);
+                showToast('读取文件失败', 'error');
+              }
+            } else {
+              showToast('请选择有效的PDF文件', 'error');
+            }
+          }
+        };
+        
+        const removeRotateFile = () => {
+          rotateFile.value = null;
+          rotatePageCount.value = 0;
+          rotatePages.value = [];
+          rotatePageInput.value = '';
+          rotateOutputName.value = '旋转后的文件';
+          rotatePreviews.value = [];
+          pageRotations.value = {};
+        };
+        
+        const parseRotatePages = () => {
+          if (rotatePageInput.value.trim()) {
+            const pages = parsePageRanges(rotatePageInput.value, rotatePageCount.value);
+            if (pages.length > 0) {
+              rotatePages.value = pages;
+              showToast(`已选择 ${pages.length} 个页面`, 'info');
+            } else {
+              showToast('未找到有效的页码', 'error');
+            }
+          }
+        };
+        
+        const rotatePDFPages = async () => {
+          if (!rotateFile.value) {
+            showToast('请选择PDF文件', 'error');
+            return;
+          }
+          
+          if (rotateMode.value === 'selected' && rotatePages.value.length === 0) {
+            showToast('请选择要旋转的页面', 'error');
+            return;
+          }
+          
+          rotating.value = true;
+          
+          try {
+            const arrayBuffer = await rotateFile.value.arrayBuffer();
+            const sourcePdf = await PDFDocument.load(arrayBuffer);
+            
+            let rotateIndices = [];
+            if (rotateMode.value === 'all') {
+              for (let i = 0; i < rotatePageCount.value; i++) {
+                rotateIndices.push(i);
+              }
+            } else {
+              rotateIndices = rotatePages.value.map(p => p - 1);
+            }
+            
+            const newPdf = await PDFDocument.create();
+            const allPageIndices = [];
+            for (let i = 0; i < rotatePageCount.value; i++) {
+              allPageIndices.push(i);
+            }
+            
+            const pages = await newPdf.copyPages(sourcePdf, allPageIndices);
+            
+            for (const idx of rotateIndices) {
+              if (idx < pages.length) {
+                const page = pages[idx];
+                const currentAngle = page.getRotation().angle;
+                const newAngle = (currentAngle + rotateAngle.value) % 360;
+                page.setRotation(degrees(newAngle));
+              }
+            }
+            
+            pages.forEach(page => newPdf.addPage(page));
+            
+            const pdfBytes = await newPdf.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            
+            let fileName = rotateOutputName.value.trim();
+            if (!fileName) {
+              fileName = '旋转后的文件';
+            }
+            if (!fileName.toLowerCase().endsWith('.pdf')) {
+              fileName += '.pdf';
+            }
+            
+            download(blob, fileName, 'application/pdf');
+            showToast('PDF旋转成功！', 'success');
+            
+          } catch (error) {
+            console.error('旋转PDF失败:', error);
+            showToast('旋转失败：' + error.message, 'error');
+          } finally {
+            rotating.value = false;
+          }
+        };
+        
+        // ============== 预览相关辅助函数 ==============
+        
+        const toggleDeletePage = (pageNum) => {
+          const index = deletePages.value.indexOf(pageNum);
+          if (index > -1) {
+            deletePages.value.splice(index, 1);
+          } else {
+            deletePages.value.push(pageNum);
+          }
+        };
+        
+        const toggleRotatePage = (pageNum) => {
+          const index = rotatePages.value.indexOf(pageNum);
+          if (index > -1) {
+            rotatePages.value.splice(index, 1);
+          } else {
+            rotatePages.value.push(pageNum);
+          }
+        };
+        
+        const isPageSelected = (pageNum, type) => {
+          if (type === 'delete') {
+            return deletePages.value.includes(pageNum);
+          } else if (type === 'rotate') {
+            return rotatePages.value.includes(pageNum);
+          }
+          return false;
+        };
+        
+        // ============== 生命周期 ==============
+        
+        onMounted(() => {
+          console.log('PDF工具包已加载');
+        });
+        
+        return {
+          // 导航
+          currentView,
+          pdfMenuOpen,
+          activeTab,
+          isPdfMenuActive,
+          toasts,
+          
+          // 合并
+          mergeFiles,
+          mergeDragOver,
+          mergeOutputName,
+          merging,
+          mergeFileInput,
+          mergePreviews,
+          
+          // 拆分
+          splitFile,
+          splitPageCount,
+          splitMode,
+          splitPageRanges,
+          splitEveryN,
+          splitOutputPrefix,
+          splitting,
+          splitPartCount,
+          splitPreviews,
+          
+          // 删除
+          deleteFile,
+          deletePageCount,
+          deletePages,
+          deletePageInput,
+          deleteOutputName,
+          deleting,
+          deletePreviews,
+          
+          // 旋转
+          rotateFile,
+          rotatePageCount,
+          rotateMode,
+          rotatePages,
+          rotatePageInput,
+          rotateAngle,
+          rotateOutputName,
+          rotating,
+          rotatePreviews,
+          pageRotations,
+          
+          // 方法
+          togglePdfMenu,
+          switchView,
+          formatFileSize,
+          
+          // 合并方法
+          triggerMergeUpload,
+          handleMergeFileSelect,
+          handleMergeDrop,
+          moveFileUp,
+          moveFileDown,
+          removeMergeFile,
+          clearMergeFiles,
+          mergePDFs,
+          
+          // 拆分方法
+          handleSplitFileSelect,
+          removeSplitFile,
+          splitPDF,
+          
+          // 删除方法
+          handleDeleteFileSelect,
+          removeDeleteFile,
+          parseDeletePages,
+          deletePDFPages,
+          toggleDeletePage,
+          
+          // 旋转方法
+          handleRotateFileSelect,
+          removeRotateFile,
+          parseRotatePages,
+          rotatePDFPages,
+          toggleRotatePage,
+          
+          // 预览辅助方法
+          isPageSelected
+        };
+      }
+    });
+    
+    app.mount('#app');
+  </script>
+</body>
+</html>
