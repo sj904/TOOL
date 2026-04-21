@@ -11,6 +11,12 @@
   <!-- PDF-lib 用于处理PDF -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   
+  <!-- PDF.js 用于渲染PDF预览 -->
+  <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  </script>
+  
   <!-- download.js 用于下载文件 -->
   <script src="https://unpkg.com/downloadjs@1.4.7/download.min.js"></script>
   
@@ -611,6 +617,291 @@
       flex-wrap: wrap;
     }
     
+    /* ============== PDF预览相关样式 ============== */
+    
+    /* 预览容器 */
+    .preview-container {
+      margin-top: 20px;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background-color: #fafafa;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    
+    .preview-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .preview-title-icon {
+      font-size: 16px;
+    }
+    
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .preview-content {
+      padding: 16px;
+      background-color: #f5f5f5;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    
+    /* 页面缩略图网格 */
+    .page-thumbnails {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 16px;
+    }
+    
+    /* 页面缩略图卡片 */
+    .page-thumbnail {
+      background-color: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      border: 2px solid transparent;
+    }
+    
+    .page-thumbnail:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    
+    .page-thumbnail.selected {
+      border-color: #409eff;
+      box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+    }
+    
+    .page-thumbnail.to-delete {
+      border-color: #f56c6c;
+      opacity: 0.7;
+    }
+    
+    .page-thumbnail.to-delete::after {
+      content: '删除';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: rgba(245, 108, 108, 0.9);
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    
+    /* 缩略图图片容器 */
+    .thumbnail-image-container {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background-color: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .thumbnail-image {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    
+    .thumbnail-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #909399;
+    }
+    
+    .thumbnail-loading-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid #e4e7ed;
+      border-top: 2px solid #409eff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    .thumbnail-error {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #f56c6c;
+      font-size: 12px;
+    }
+    
+    /* 缩略图信息 */
+    .thumbnail-info {
+      padding: 8px 12px;
+      background-color: #fafafa;
+      border-top: 1px solid #e8e8e8;
+    }
+    
+    .thumbnail-page-number {
+      font-size: 12px;
+      font-weight: 500;
+      color: #303133;
+      text-align: center;
+    }
+    
+    .thumbnail-rotation {
+      font-size: 10px;
+      color: #909399;
+      text-align: center;
+      margin-top: 2px;
+    }
+    
+    /* 多文件预览（合并功能） */
+    .multi-file-preview {
+      margin-top: 20px;
+    }
+    
+    .file-preview-section {
+      margin-bottom: 24px;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .file-preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, #ecf5ff 0%, #f0f7ff 100%);
+      border-bottom: 1px solid #e8e8e8;
+    }
+    
+    .file-preview-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #409eff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .file-preview-meta {
+      font-size: 12px;
+      color: #909399;
+    }
+    
+    .file-preview-content {
+      padding: 16px;
+      background-color: #fafafa;
+    }
+    
+    /* 选中状态指示器 */
+    .selection-indicator {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      background-color: #409eff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      z-index: 10;
+    }
+    
+    /* 旋转指示器 */
+    .rotation-indicator {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background-color: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      z-index: 10;
+    }
+    
+    /* 预览工具栏 */
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      background-color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+    
+    .zoom-btn:hover {
+      border-color: #409eff;
+      color: #409eff;
+    }
+    
+    .zoom-level {
+      font-size: 12px;
+      color: #606266;
+      min-width: 50px;
+      text-align: center;
+    }
+    
+    /* 空预览状态 */
+    .empty-preview {
+      text-align: center;
+      padding: 40px 20px;
+      color: #909399;
+    }
+    
+    .empty-preview-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+    
+    .empty-preview-text {
+      font-size: 14px;
+    }
+    
     /* 响应式设计 */
     @media (max-width: 768px) {
       .app-container {
@@ -750,6 +1041,53 @@
               </div>
             </div>
             
+            <!-- 预览区域 -->
+            <div v-if="mergePreviews.length > 0" class="multi-file-preview">
+              <div v-for="(filePreview, fileIndex) in mergePreviews" :key="fileIndex" class="file-preview-section">
+                <div class="file-preview-header">
+                  <div class="file-preview-title">
+                    <span>📄</span>
+                    <span>{{ filePreview.fileName }}</span>
+                  </div>
+                  <div class="file-preview-meta">
+                    第 {{ fileIndex + 1 }} 个文件 · {{ filePreview.previews.length }} 页
+                  </div>
+                </div>
+                <div class="file-preview-content">
+                  <div class="page-thumbnails">
+                    <div v-for="(preview, pageIndex) in filePreview.previews" :key="pageIndex" class="page-thumbnail">
+                      <div class="thumbnail-image-container">
+                        <template v-if="preview.loading">
+                          <div class="thumbnail-loading">
+                            <div class="thumbnail-loading-spinner"></div>
+                            <span>加载中...</span>
+                          </div>
+                        </template>
+                        <template v-else-if="preview.error">
+                          <div class="thumbnail-error">
+                            <span>❌</span>
+                            <span>加载失败</span>
+                          </div>
+                        </template>
+                        <template v-else>
+                          <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                        </template>
+                      </div>
+                      <div class="thumbnail-info">
+                        <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="mergeFiles.length > 0 && mergePreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
+            </div>
+            
             <!-- 操作区域 -->
             <div v-if="mergeFiles.length > 0" style="margin-top: 24px;">
               <div class="form-group">
@@ -806,6 +1144,53 @@
                 </div>
                 <button class="btn btn-danger btn-sm" @click="removeSplitFile">移除</button>
               </div>
+            </div>
+            
+            <!-- 预览区域 -->
+            <div v-if="splitPreviews.length > 0" class="preview-container">
+              <div class="preview-header">
+                <div class="preview-title">
+                  <span class="preview-title-icon">👁️</span>
+                  <span>页面预览</span>
+                </div>
+                <div class="preview-actions">
+                  <span style="font-size: 12px; color: #909399;">
+                    共 {{ splitPreviews.length }} 页
+                  </span>
+                </div>
+              </div>
+              <div class="preview-content">
+                <div class="page-thumbnails">
+                  <div v-for="(preview, pageIndex) in splitPreviews" :key="pageIndex" class="page-thumbnail">
+                    <div class="thumbnail-image-container">
+                      <template v-if="preview.loading">
+                        <div class="thumbnail-loading">
+                          <div class="thumbnail-loading-spinner"></div>
+                          <span>加载中...</span>
+                        </div>
+                      </template>
+                      <template v-else-if="preview.error">
+                        <div class="thumbnail-error">
+                          <span>❌</span>
+                          <span>加载失败</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                      </template>
+                    </div>
+                    <div class="thumbnail-info">
+                      <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="splitFile && splitPreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
             </div>
             
             <!-- 拆分设置 -->
@@ -900,6 +1285,65 @@
               </div>
             </div>
             
+            <!-- 预览区域 -->
+            <div v-if="deletePreviews.length > 0" class="preview-container">
+              <div class="preview-header">
+                <div class="preview-title">
+                  <span class="preview-title-icon">👁️</span>
+                  <span>页面预览</span>
+                </div>
+                <div class="preview-actions">
+                  <span style="font-size: 12px; color: #909399;">
+                    共 {{ deletePreviews.length }} 页 · 已选择 {{ deletePages.length }} 页
+                  </span>
+                </div>
+              </div>
+              <div class="preview-content">
+                <div class="page-thumbnails">
+                  <div 
+                    v-for="(preview, pageIndex) in deletePreviews" 
+                    :key="pageIndex" 
+                    class="page-thumbnail"
+                    :class="{ 
+                      'to-delete': isPageSelected(preview.pageNumber, 'delete'),
+                      'selected': isPageSelected(preview.pageNumber, 'delete')
+                    }"
+                    @click="toggleDeletePage(preview.pageNumber)"
+                  >
+                    <div class="selection-indicator" v-if="isPageSelected(preview.pageNumber, 'delete')">
+                      ✓
+                    </div>
+                    <div class="thumbnail-image-container">
+                      <template v-if="preview.loading">
+                        <div class="thumbnail-loading">
+                          <div class="thumbnail-loading-spinner"></div>
+                          <span>加载中...</span>
+                        </div>
+                      </template>
+                      <template v-else-if="preview.error">
+                        <div class="thumbnail-error">
+                          <span>❌</span>
+                          <span>加载失败</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                      </template>
+                    </div>
+                    <div class="thumbnail-info">
+                      <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="deleteFile && deletePreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
+            </div>
+            
             <!-- 删除设置 -->
             <div v-if="deleteFile">
               <div class="form-group" style="margin-top: 24px;">
@@ -989,6 +1433,68 @@
                 </div>
                 <button class="btn btn-danger btn-sm" @click="removeRotateFile">移除</button>
               </div>
+            </div>
+            
+            <!-- 预览区域 -->
+            <div v-if="rotatePreviews.length > 0" class="preview-container">
+              <div class="preview-header">
+                <div class="preview-title">
+                  <span class="preview-title-icon">👁️</span>
+                  <span>页面预览</span>
+                </div>
+                <div class="preview-actions">
+                  <span style="font-size: 12px; color: #909399;">
+                    共 {{ rotatePreviews.length }} 页
+                    <template v-if="rotateMode === 'selected'">
+                      · 已选择 {{ rotatePages.length }} 页
+                    </template>
+                  </span>
+                </div>
+              </div>
+              <div class="preview-content">
+                <div class="page-thumbnails">
+                  <div 
+                    v-for="(preview, pageIndex) in rotatePreviews" 
+                    :key="pageIndex" 
+                    class="page-thumbnail"
+                    :class="{ 
+                      'selected': rotateMode === 'selected' && isPageSelected(preview.pageNumber, 'rotate')
+                    }"
+                    @click="toggleRotatePage(preview.pageNumber)"
+                    :style="{ cursor: rotateMode === 'selected' ? 'pointer' : 'default' }"
+                  >
+                    <div class="selection-indicator" v-if="rotateMode === 'selected' && isPageSelected(preview.pageNumber, 'rotate')">
+                      ✓
+                    </div>
+                    <div class="thumbnail-image-container">
+                      <template v-if="preview.loading">
+                        <div class="thumbnail-loading">
+                          <div class="thumbnail-loading-spinner"></div>
+                          <span>加载中...</span>
+                        </div>
+                      </template>
+                      <template v-else-if="preview.error">
+                        <div class="thumbnail-error">
+                          <span>❌</span>
+                          <span>加载失败</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <img :src="preview.thumbnail" class="thumbnail-image" :alt="'第 ' + preview.pageNumber + ' 页'">
+                      </template>
+                    </div>
+                    <div class="thumbnail-info">
+                      <div class="thumbnail-page-number">第 {{ preview.pageNumber }} 页</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 空预览状态 -->
+            <div v-if="rotateFile && rotatePreviews.length === 0" class="empty-preview" style="margin-top: 20px;">
+              <div class="empty-preview-icon">📷</div>
+              <div class="empty-preview-text">正在加载预览...</div>
             </div>
             
             <!-- 旋转设置 -->
@@ -1125,6 +1631,8 @@
         const mergeOutputName = ref('合并后的文件');
         const merging = ref(false);
         const mergeFileInput = ref(null);
+        // 预览相关
+        const mergePreviews = ref([]);
         
         // ============== 拆分PDF相关状态 ==============
         const splitFile = ref(null);
@@ -1134,6 +1642,8 @@
         const splitEveryN = ref(1);
         const splitOutputPrefix = ref('拆分文件');
         const splitting = ref(false);
+        // 预览相关
+        const splitPreviews = ref([]);
         
         const splitPartCount = computed(() => {
           if (!splitPageCount.value || splitEveryN.value < 1) return 0;
@@ -1147,6 +1657,8 @@
         const deletePageInput = ref('');
         const deleteOutputName = ref('删除页面后的文件');
         const deleting = ref(false);
+        // 预览相关
+        const deletePreviews = ref([]);
         
         // ============== 旋转PDF相关状态 ==============
         const rotateFile = ref(null);
@@ -1157,6 +1669,10 @@
         const rotateAngle = ref(90);
         const rotateOutputName = ref('旋转后的文件');
         const rotating = ref(false);
+        // 预览相关
+        const rotatePreviews = ref([]);
+        // 每个页面的旋转角度
+        const pageRotations = ref({});
         
         // ============== 计算属性 ==============
         const isPdfMenuActive = computed(() => {
@@ -1228,6 +1744,55 @@
           return Array.from(pages).sort((a, b) => a - b);
         };
         
+        // ============== PDF预览相关函数 ==============
+        
+        // 渲染PDF页面为缩略图
+        const renderPageThumbnail = async (pdfDoc, pageNum, scale = 1.5) => {
+          try {
+            const page = await pdfDoc.getPage(pageNum - 1);
+            const viewport = page.getViewport({ scale: scale });
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            
+            await page.render({
+              canvasContext: context,
+              viewport: viewport
+            }).promise;
+            
+            return canvas.toDataURL('image/png');
+          } catch (error) {
+            console.error('渲染页面缩略图失败:', error);
+            return null;
+          }
+        };
+        
+        // 渲染PDF文件的所有页面预览
+        const renderPdfPreviews = async (arrayBuffer) => {
+          try {
+            const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pageCount = pdfDoc.numPages;
+            const previews = [];
+            
+            for (let i = 1; i <= pageCount; i++) {
+              const thumbnail = await renderPageThumbnail(pdfDoc, i, 0.8);
+              previews.push({
+                pageNumber: i,
+                thumbnail: thumbnail,
+                loading: false,
+                error: !thumbnail
+              });
+            }
+            
+            return previews;
+          } catch (error) {
+            console.error('渲染PDF预览失败:', error);
+            return [];
+          }
+        };
+        
         // ============== 导航方法 ==============
         
         const togglePdfMenu = () => {
@@ -1254,6 +1819,7 @@
                 const pageCount = await getPageCount(file);
                 const arrayBuffer = await file.arrayBuffer();
                 
+                const fileIndex = mergeFiles.value.length;
                 mergeFiles.value.push({
                   file: file,
                   name: file.name,
@@ -1261,6 +1827,14 @@
                   pageCount: pageCount,
                   arrayBuffer: arrayBuffer
                 });
+                
+                const previews = await renderPdfPreviews(arrayBuffer);
+                mergePreviews.value.push({
+                  fileIndex: fileIndex,
+                  fileName: file.name,
+                  previews: previews
+                });
+                
               } catch (error) {
                 console.error('读取PDF文件失败:', error);
                 showToast(`读取文件 ${file.name} 失败`, 'error');
@@ -1276,7 +1850,6 @@
           if (files && files.length > 0) {
             addMergeFiles(files);
           }
-          // 清空input，允许重复选择同一文件
           e.target.value = '';
         };
         
@@ -1293,6 +1866,10 @@
             const temp = mergeFiles.value[index];
             mergeFiles.value[index] = mergeFiles.value[index - 1];
             mergeFiles.value[index - 1] = temp;
+            
+            const tempPreview = mergePreviews.value[index];
+            mergePreviews.value[index] = mergePreviews.value[index - 1];
+            mergePreviews.value[index - 1] = tempPreview;
           }
         };
         
@@ -1301,16 +1878,22 @@
             const temp = mergeFiles.value[index];
             mergeFiles.value[index] = mergeFiles.value[index + 1];
             mergeFiles.value[index + 1] = temp;
+            
+            const tempPreview = mergePreviews.value[index];
+            mergePreviews.value[index] = mergePreviews.value[index + 1];
+            mergePreviews.value[index + 1] = tempPreview;
           }
         };
         
         const removeMergeFile = (index) => {
           mergeFiles.value.splice(index, 1);
+          mergePreviews.value.splice(index, 1);
         };
         
         const clearMergeFiles = () => {
           mergeFiles.value = [];
           mergeOutputName.value = '合并后的文件';
+          mergePreviews.value = [];
         };
         
         const mergePDFs = async () => {
@@ -1367,6 +1950,9 @@
                 splitPageRanges.value = '';
                 splitEveryN.value = 1;
                 
+                const arrayBuffer = await file.arrayBuffer();
+                splitPreviews.value = await renderPdfPreviews(arrayBuffer);
+                
               } catch (error) {
                 console.error('读取PDF文件失败:', error);
                 showToast('读取文件失败', 'error');
@@ -1383,6 +1969,7 @@
           splitPageRanges.value = '';
           splitEveryN.value = 1;
           splitOutputPrefix.value = '拆分文件';
+          splitPreviews.value = [];
         };
         
         const splitPDF = async () => {
@@ -1488,6 +2075,9 @@
                 deletePages.value = [];
                 deletePageInput.value = '';
                 
+                const arrayBuffer = await file.arrayBuffer();
+                deletePreviews.value = await renderPdfPreviews(arrayBuffer);
+                
               } catch (error) {
                 console.error('读取PDF文件失败:', error);
                 showToast('读取文件失败', 'error');
@@ -1504,6 +2094,7 @@
           deletePages.value = [];
           deletePageInput.value = '';
           deleteOutputName.value = '删除页面后的文件';
+          deletePreviews.value = [];
         };
         
         const parseDeletePages = () => {
@@ -1589,6 +2180,10 @@
                 rotateOutputName.value = baseName + '_旋转后';
                 rotatePages.value = [];
                 rotatePageInput.value = '';
+                pageRotations.value = {};
+                
+                const arrayBuffer = await file.arrayBuffer();
+                rotatePreviews.value = await renderPdfPreviews(arrayBuffer);
                 
               } catch (error) {
                 console.error('读取PDF文件失败:', error);
@@ -1606,6 +2201,8 @@
           rotatePages.value = [];
           rotatePageInput.value = '';
           rotateOutputName.value = '旋转后的文件';
+          rotatePreviews.value = [];
+          pageRotations.value = {};
         };
         
         const parseRotatePages = () => {
@@ -1687,6 +2284,35 @@
           }
         };
         
+        // ============== 预览相关辅助函数 ==============
+        
+        const toggleDeletePage = (pageNum) => {
+          const index = deletePages.value.indexOf(pageNum);
+          if (index > -1) {
+            deletePages.value.splice(index, 1);
+          } else {
+            deletePages.value.push(pageNum);
+          }
+        };
+        
+        const toggleRotatePage = (pageNum) => {
+          const index = rotatePages.value.indexOf(pageNum);
+          if (index > -1) {
+            rotatePages.value.splice(index, 1);
+          } else {
+            rotatePages.value.push(pageNum);
+          }
+        };
+        
+        const isPageSelected = (pageNum, type) => {
+          if (type === 'delete') {
+            return deletePages.value.includes(pageNum);
+          } else if (type === 'rotate') {
+            return rotatePages.value.includes(pageNum);
+          }
+          return false;
+        };
+        
         // ============== 生命周期 ==============
         
         onMounted(() => {
@@ -1707,6 +2333,7 @@
           mergeOutputName,
           merging,
           mergeFileInput,
+          mergePreviews,
           
           // 拆分
           splitFile,
@@ -1717,6 +2344,7 @@
           splitOutputPrefix,
           splitting,
           splitPartCount,
+          splitPreviews,
           
           // 删除
           deleteFile,
@@ -1725,6 +2353,7 @@
           deletePageInput,
           deleteOutputName,
           deleting,
+          deletePreviews,
           
           // 旋转
           rotateFile,
@@ -1735,6 +2364,8 @@
           rotateAngle,
           rotateOutputName,
           rotating,
+          rotatePreviews,
+          pageRotations,
           
           // 方法
           togglePdfMenu,
@@ -1761,12 +2392,17 @@
           removeDeleteFile,
           parseDeletePages,
           deletePDFPages,
+          toggleDeletePage,
           
           // 旋转方法
           handleRotateFileSelect,
           removeRotateFile,
           parseRotatePages,
-          rotatePDFPages
+          rotatePDFPages,
+          toggleRotatePage,
+          
+          // 预览辅助方法
+          isPageSelected
         };
       }
     });
