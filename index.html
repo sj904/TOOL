@@ -1107,7 +1107,7 @@
   <script>
     const { createApp, ref, computed, onMounted, watch } = Vue;
     
-    const { PDFDocument, rgb } = PDFLib;
+    const { PDFDocument, rgb, degrees } = PDFLib;
     
     const app = createApp({
       setup() {
@@ -1659,7 +1659,7 @@
                 const page = pages[idx];
                 const currentAngle = page.getRotation().angle;
                 const newAngle = (currentAngle + rotateAngle.value) % 360;
-                page.setRotation(newAngle);
+                page.setRotation(degrees(newAngle));
               }
             }
             
