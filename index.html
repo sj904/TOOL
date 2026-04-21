@@ -1749,7 +1749,7 @@
         // 渲染PDF页面为缩略图
         const renderPageThumbnail = async (pdfDoc, pageNum, scale = 1.5) => {
           try {
-            const page = await pdfDoc.getPage(pageNum - 1);
+            const page = await pdfDoc.getPage(pageNum);
             const viewport = page.getViewport({ scale: scale });
             
             const canvas = document.createElement('canvas');
